@@ -55,7 +55,7 @@
   'СЛУЧАЙНОЕ СЛОВО':'RANDOM WORD','10 СЕКУНД':'10 SECONDS','РЕВЕРС АУДИО':'REVERSE AUDIO','СЛУЧАЙНАЯ НОТА':'RANDOM NOTE','СЛУЧАЙНЫЙ ЦВЕТ':'RANDOM COLOR','BPM КЛИКЕР':'BPM CLICKER',
   'МЕТРОНОМ':'METRONOME','РИТМ-МАШИНА':'DRUM MACHINE','ИЗМЕНИТЕЛЬ ГОЛОСА':'VOICE CHANGER','ТЮНЕР':'TUNER','СЧЁТЧИК':'COUNTER','СЛУЧАЙНОЕ ЧИСЛО':'RANDOM NUMBER',
   'ГЕНЕРАТОР QR':'QR GENERATOR','СКАЧАТЬ ВИДЕО':'SAVE VIDEO','БЕГУЩАЯ СТРОКА':'SCROLLING TEXT','ФОНАРИК МОРЗЕ':'MORSE FLASHLIGHT','УРОВЕНЬ ШУМА':'NOISE METER','ТОЧНОЕ ВРЕМЯ':'EXACT TIME',
-  'Тапни по мне 3 раза':'Tap me 3 times','Тапни — случайная нота':'Tap for a random note','Тапай в ритм':'Tap to the beat','Медленнее':'Slower','Быстрее':'Faster','Старт/стоп':'Start/stop',
+  'Тапни по мне 3 раза':'Tap me 3 times','Тапни — случайная нота':'Tap for a random note','Тапай в ритм':'Tap to the beat','мс':'ms','Гц':'Hz','Прямые':'Straight','С точкой':'Dotted','Триоли':'Triplets','Тап по значению копирует мс. 1/4 — темп, 1/8 и 1/16 — задержка':'Tap a value to copy ms. 1/4 = tempo, 1/8 and 1/16 = delay','Медленнее':'Slower','Быстрее':'Faster','Старт/стоп':'Start/stop',
   'Тапни — старт':'Tap to start','Тапни — стоп':'Tap to stop','Тапни +1':'Tap +1','цель: 10.00 с':'target: 10.00 s','Тапни — заново':'Tap to retry','Сброс рекорда':'Reset record','Сброс':'Reset',
   'Тапни — включить микрофон':'Tap to turn on the mic','Слушаю…':'Listening…','Запрашиваю доступ…':'Requesting access…','Разреши доступ к микрофону…':'Allow microphone access…','Микрофон недоступен':'Microphone unavailable','Нет доступа к микрофону':'No microphone access',
   'слово':'word','Тапни — новое слово':'Tap for a new word','Максимум':'Maximum','от 1 до …':'from 1 to …','Тапни — крутить':'Tap to spin','Тапни — число':'Tap for a number','Тапни — новое число':'Tap for a new number','Тапни — дальше':'Tap to continue','Крутим…':'Spinning…',
@@ -221,6 +221,17 @@
     color:var(--muted);margin-top:14px;
   }
   #bpmStage.tapped #bpmNum{opacity:.55;transform:scale(.97);}
+  #bpmStage.hasD #bpmNum{font-size:min(24vw,14vh);}
+  #bpmDelay{width:min(92vw,420px);margin-top:12px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:default;}
+  #bpmDelay[hidden]{display:none;}
+  #bpmMsLine{font:700 min(5.4vw,21px)/1.1 var(--fu);color:var(--ink);font-variant-numeric:tabular-nums;letter-spacing:.02em;}
+  #bpmMsLine small{font:600 .62em/1 var(--fu);color:var(--muted);margin-left:8px;letter-spacing:.04em;}
+  .dlGrid{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:5px;width:100%;}
+  .dlGrid>span{font:700 11px/1 var(--fu);color:var(--muted);letter-spacing:.06em;text-align:center;align-self:end;padding-bottom:2px;text-transform:uppercase;}
+  .dlGrid>b{font:700 13px/1 var(--fu);color:var(--accent);align-self:center;padding-right:4px;}
+  .dlGrid button{font:600 15px/1 var(--fu);font-variant-numeric:tabular-nums;color:var(--ink);background:var(--chip);border:0;border-radius:10px;padding:8px 2px;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:background .12s;}
+  .dlGrid button.ok{background:var(--accent);color:#111;}
+  #bpmDelay .dlNote{font:600 11px/1.3 var(--fu);color:var(--muted);text-align:center;}
 
   /* ---- sand timer ---- */
   #sandStage{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;position:relative;cursor:pointer;gap:0;padding:0 18px;touch-action:manipulation;-webkit-user-select:none;user-select:none}
@@ -1540,6 +1551,11 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
     <div id="bpmNum">•</div>
     <div id="bpmLbl">BPM</div>
     <div id="bpmHint">Тапай в ритм</div>
+    <div id="bpmDelay" hidden>
+      <div id="bpmMsLine"><span id="bpmMsVal">500</span> мс<small><span id="bpmHzV">2</span> Гц</small></div>
+      <div class="dlGrid" id="dlGrid"><i></i><span>Прямые</span><span>С точкой</span><span>Триоли</span></div>
+      <div class="dlNote">Тап по значению копирует мс. 1/4 — темп, 1/8 и 1/16 — задержка</div>
+    </div>
   </div>
 
   <div id="metroStage" style="display:none">
@@ -2416,10 +2432,42 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
     render(pick());
   }
 
+  /* задержка в миллисекундах для звукорежиссёров: длительность нот при текущем BPM */
+  var DL_NOTES=[['1/1',4],['1/2',2],['1/4',1],['1/8',.5],['1/16',.25],['1/32',.125]],dlBuilt=false;
+  function dlFmt(v){var r=Math.round(v*10)/10;return String(r)}
+  function dlBuild(){
+    if(dlBuilt) return; dlBuilt=true;
+    var g=document.getElementById('dlGrid');
+    DL_NOTES.forEach(function(n){
+      var l=document.createElement('b'); l.textContent=n[0]; g.appendChild(l);
+      [1,1.5,2/3].forEach(function(k,i){
+        var b=document.createElement('button'); b.type='button'; b.dataset.q=n[1]*k; b.dataset.k=i; g.appendChild(b);
+      });
+    });
+    g.addEventListener('click',function(e){
+      var b=e.target.closest&&e.target.closest('button'); if(!b) return;
+      var t=b.textContent;
+      try{ navigator.clipboard.writeText(t); }catch(err){}
+      b.classList.add('ok'); setTimeout(function(){b.classList.remove('ok')},350);
+    });
+  }
+  function dlUpdate(bpm){
+    dlBuild();
+    var q=60000/bpm, bs=document.querySelectorAll('#dlGrid button');
+    for(var i=0;i<bs.length;i++) bs[i].textContent=dlFmt(q*parseFloat(bs[i].dataset.q));
+    document.getElementById('bpmMsVal').textContent=dlFmt(q);
+    var hz=bpm/60; document.getElementById('bpmHzV').textContent=Math.round(hz*100)/100;
+    document.getElementById('bpmDelay').hidden=false;
+    bpmStage.classList.add('hasD');
+  }
+  document.getElementById('bpmDelay').addEventListener('pointerdown',function(e){e.stopPropagation()});
+
   function resetBpm(){
     bpmTaps=[];
     if(bpmTimeout){clearTimeout(bpmTimeout);bpmTimeout=null;}
     bpmNum.textContent='•';
+    document.getElementById('bpmDelay').hidden=true;
+    bpmStage.classList.remove('hasD');
     document.getElementById('resetBpmBtn').classList.remove('on');
   }
 
@@ -2434,12 +2482,13 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
       var sum=0;
       for(var i=1;i<bpmTaps.length;i++) sum+=bpmTaps[i]-bpmTaps[i-1];
       var avg=sum/(bpmTaps.length-1);
-      bpmNum.textContent=Math.round(60000/avg);
+      var bv=Math.round(60000/avg);
+      bpmNum.textContent=bv;
+      dlUpdate(bv);
       document.getElementById('resetBpmBtn').classList.add('on');
     }
     bpmStage.classList.add('tapped');
     setTimeout(function(){bpmStage.classList.remove('tapped');},80);
-    bpmTimeout=setTimeout(resetBpm,2000);
   }
 
   function resetCounter(){

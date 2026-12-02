@@ -1931,7 +1931,7 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
 <script>
 /* TAP PRO: суточные лимиты + статус Pro (мягкий пейволл) */
 (function(){
-  var API='https://dl.tap-app.ru:8443/tapapp/api',LK='tap_lim',TK='tap_pro_token',MK='tap_pro_me',MAXA=5,MAXN=5,me=null;
+  var API='https://dl.tap-app.ru:8443/tapapp/api',LK='tap_lim',TK='tap_pro_token',MK='tap_pro_me',MAXA=3,MAXN=3,me=null;
   function en(){return window.__LANG==='en'}
   function day(){try{return new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Moscow'})}catch(e){return new Date().toISOString().slice(0,10)}}
   function ld(){try{var o=JSON.parse(localStorage.getItem(LK)||'{}');if(o.d!==day())o={d:day(),apps:[],n:0};o.apps=o.apps||[];o.n=o.n||0;return o}catch(e){return{d:day(),apps:[],n:0}}}

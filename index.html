@@ -558,6 +558,11 @@
     transition:transform .09s cubic-bezier(.34,1.56,.64,1),background .09s ease,box-shadow .09s ease;
   }
   #rmDot.hit{transform:scale(1.15);background:var(--accent);box-shadow:none;}
+  #rmDot{display:flex;align-items:center;justify-content:center;flex-direction:column;}
+  #rmBpm{font-family:var(--fd);font-weight:700;font-size:min(11vw,9vh);line-height:1;color:var(--ink);font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;transition:color .09s ease;}
+  #rmBpmLbl{font:700 min(3.2vw,12px)/1 var(--fu);letter-spacing:.08em;color:var(--muted);margin-top:5px;transition:color .09s ease;}
+  #rmDot.hit #rmBpm,#rmDot.hit #rmBpmLbl{color:#111;}
+  #rmDot:not(.on) #rmBpm,#rmDot:not(.on) #rmBpmLbl{display:none;}
   #rmHint{white-space:pre-line;
     font:600 min(4.2vw,16px)/1.35 var(--fu);
     color:var(--muted);margin-top:26px;text-align:center;
@@ -1710,7 +1715,7 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
   </div>
 
   <div id="rhythmStage" style="display:none">
-    <div id="rmDot"></div>
+    <div id="rmDot"><span id="rmBpm"></span><span id="rmBpmLbl">BPM</span></div>
     <div id="rmHint">Тапни 4 раза в ритм
 и ритм продолжится сам</div>
   </div>
@@ -3279,7 +3284,7 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
   function resetRhythm(){
     rmTaps=[]; rmPattern=[]; rmLoopLen=0;
     rmStopLoop();
-    rmDot.classList.remove('hit');
+    rmDot.classList.remove('hit','on');
     rmHint.textContent='Тапни '+RM_NEED+' раза в ритм\nи ритм продолжится сам';
     document.getElementById('resetRhythmBtn').classList.remove('on');
   }
@@ -3302,6 +3307,8 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
     rmSchedT=setInterval(rmScheduler, RM_TICK);
     rmScheduler();
     rmHint.textContent='Играет! Тапни — остановить';
+    var bp=rmTaps.length>1?Math.round(60000/((rmTaps[rmTaps.length-1]-rmTaps[0])/(rmTaps.length-1))):0;
+    if(bp>0){ document.getElementById('rmBpm').textContent=bp; rmDot.classList.add('on'); }
     document.getElementById('resetRhythmBtn').classList.add('on');
   }
   function rmFinalize(){

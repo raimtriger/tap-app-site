@@ -1174,6 +1174,7 @@ body:has(#sgStage[style*="flex"]):has(#sg-work:not([hidden])) .utilbar{visibilit
 .st-go.busy{pointer-events:none;background:color-mix(in srgb,var(--accent) 55%,var(--chip))}
 .st-go.busy::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:40%;z-index:1;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:stShine 1.2s linear infinite}
 @keyframes stShine{to{left:100%}}
+.st-copy{display:block;margin:6px auto 0;color:var(--accent)}
 .st-x{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 15px var(--fu);min-height:40px;padding:0 4px;outline:0}
   /* ---- audio converter ---- */
   #acStage{flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
@@ -6446,6 +6447,7 @@ host.innerHTML=
  '<div class="cv-label" data-k="size"></div><div class="cv-chips" id="st-size"></div>'+
  '<div class="cv-label" data-k="pos"></div><div class="cv-chips" id="st-pos"></div>'+
  '<div class="cv-label" data-k="txt"></div><ul class="st-lines" id="st-lines"></ul>'+
+ '<button type="button" class="cv-ghost st-copy" id="st-copy"></button>'+
  '<div class="cv-bar"><button type="button" class="cv-btn st-go" id="st-go"><i class="st-fill"></i><span></span></button><button type="button" class="cv-ghost" id="st-new"></button></div>'+
 '</div>'+
 '<div class="cv-label" data-k="lang" id="st-langl"></div><div class="cv-chips" id="st-lang"></div>'+
@@ -6455,7 +6457,7 @@ var L={mode:T('Как показывать','Style'),size:T('Размер','Size
 host.querySelectorAll('[data-k]').forEach(function(e){e.textContent=L[e.getAttribute('data-k')]});
 $('.cv-sub').textContent=T('Закидываешь разговорное видео, получаешь его с аккуратными субтитрами, как в сторис. Речь распознаётся автоматически, текст можно поправить, видео собирается прямо на телефоне.','Drop a talking video and get it back with neat story-style subtitles. Speech is recognised automatically, you can fix the text, the video is rendered right on your phone.');
 $('.cv-pick span').textContent=T('Выбрать видео','Choose video');
-var go=$('#st-go'),goT=go.querySelector('span'),goF=go.querySelector('.st-fill');$('#st-new').textContent=T('Другое видео','Another video');
+var go=$('#st-go'),goT=go.querySelector('span'),goF=go.querySelector('.st-fill');$('#st-new').textContent=T('Другое видео','Another video');$('#st-copy').textContent=T('Скопировать тайминги','Copy timings');
 var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 /* кнопка: idle → busy (полоса слева направо + блик) → done (сохранить) */
 function goState(st,p){go.classList.toggle('busy',st==='busy');go.classList.toggle('done',st==='done');
@@ -6637,6 +6639,18 @@ function reset(){
  vid.removeAttribute('src');vid.load();work.hidden=true;goState('idle');$('.cv-pick').hidden=false;
  $('#st-lang').hidden=false;$('#st-langl').hidden=false;say('');pr(null);inp.value=''}
 $('#st-new').onclick=function(){if(!busy)reset()};
+/* тайминги: строка = слово со временем начала; фраза с новой строки после пустой. Удобно вставлять в чат для монтажа */
+function timings(){
+ var o=['# '+(file&&file.name||'video')+' · '+dur.toFixed(2)+' c'];
+ lines.forEach(function(l,i){ensureWords(l);if(i)o.push('');l.words.forEach(function(w){o.push(w.start.toFixed(2)+' '+w.word)})});
+ return o.join('\n')}
+function copyText(t){
+ if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t);
+ return new Promise(function(ok,bad){var a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.cssText='position:fixed;top:0;left:0;opacity:0';document.body.appendChild(a);a.select();a.setSelectionRange(0,t.length);
+  var r=false;try{r=document.execCommand('copy')}catch(e){}a.remove();r?ok():bad()})}
+$('#st-copy').onclick=function(){if(!lines.length)return;var b=this,t=timings();
+ copyText(t).then(function(){b.textContent=T('Скопировано ✓','Copied ✓');goal('subs_copy');setTimeout(function(){b.textContent=T('Скопировать тайминги','Copy timings')},1800)})
+ .catch(function(){prompt(T('Скопируй тайминги','Copy timings'),t)})};
 
 function err(code,j){
  var m={noaudio:T('В видео нет звука.','The video has no sound.'),

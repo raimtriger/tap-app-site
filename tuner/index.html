@@ -6421,8 +6421,8 @@ menu();window.favSync(window.__curApp||'home');
 var host=document.getElementById('stStage');if(!host)return;
 var EN=window.__LANG==='en';function T(r,e){return EN?e:r}
 var API='https://dl.tap-app.ru:8443/tapapp-subs',MB_URL='assets/mediabunny-1.66.7.min.mjs',KEY='st_state';
-var S={size:'s',pos:.7,lang:EN?'en':'ru'};
-try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv){if(sv.size==='m')S.size='m';if(sv.pos>=.4&&sv.pos<=.85)S.pos=+sv.pos;if(/^(ru|en|auto)$/.test(sv.lang))S.lang=sv.lang}}catch(e){}
+var S={size:'s',pos:.7,lang:EN?'en':'ru',mode:'phrase'};
+try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv){if(sv.size==='m')S.size='m';if(sv.pos>=.4&&sv.pos<=.85)S.pos=+sv.pos;if(/^(ru|en|auto)$/.test(sv.lang))S.lang=sv.lang;if(/^(phrase|build|word)$/.test(sv.mode))S.mode=sv.mode}}catch(e){}
 function saveS(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var SIZES={s:.036,m:.046},FONT='system-ui,-apple-system,"SF Pro Text","Helvetica Neue",Roboto,Arial,sans-serif';
 var file=null,url='',dur=0,lines=[],busy=false,MB=null,outBlob=null,outName='',PCM=null;
@@ -6438,6 +6438,7 @@ host.innerHTML=
 '<div class="st-prog" id="st-prog" hidden><i></i></div>'+
 '<div id="st-work" hidden>'+
  '<div class="st-prev" id="st-prev"><video id="st-vid" playsinline controls preload="metadata"></video><div class="st-cap" id="st-cap"></div></div>'+
+ '<div class="cv-label" data-k="mode"></div><div class="cv-chips" id="st-mode"></div>'+
  '<div class="cv-label" data-k="size"></div><div class="cv-chips" id="st-size"></div>'+
  '<div class="cv-label" data-k="pos"></div><div class="cv-chips" id="st-pos"></div>'+
  '<div class="cv-label" data-k="txt"></div><ul class="st-lines" id="st-lines"></ul>'+
@@ -6447,7 +6448,7 @@ host.innerHTML=
 '<div class="cv-label" data-k="lang" id="st-langl"></div><div class="cv-chips" id="st-lang"></div>'+
 '</div>';
 function $(q){return host.querySelector(q)}
-var L={size:T('Размер','Size'),pos:T('Положение','Position'),txt:T('Текст (можно поправить)','Text (tap to edit)'),lang:T('Язык речи','Speech language')};
+var L={mode:T('Как показывать','Style'),size:T('Размер','Size'),pos:T('Положение','Position'),txt:T('Текст (можно поправить)','Text (tap to edit)'),lang:T('Язык речи','Speech language')};
 host.querySelectorAll('[data-k]').forEach(function(e){e.textContent=L[e.getAttribute('data-k')]});
 $('.cv-sub').textContent=T('Закидываешь разговорное видео, получаешь его с аккуратными субтитрами, как в сторис. Речь распознаётся автоматически, текст можно поправить, видео собирается прямо на телефоне.','Drop a talking video and get it back with neat story-style subtitles. Speech is recognised automatically, you can fix the text, the video is rendered right on your phone.');
 $('.cv-pick span').textContent=T('Выбрать видео','Choose video');
@@ -6459,10 +6460,11 @@ function pr(v){if(v==null){prog.hidden=true;return}prog.hidden=false;bar.style.w
 function chips(id,arr,get,set){var box=$(id);box.textContent='';
  arr.forEach(function(o){var b=el('button','cv-chip');b.type='button';b.textContent=o[1];b.setAttribute('data-v',o[0]);b.onclick=function(){set(o[0])};box.appendChild(b)});
  return function(){box.querySelectorAll('.cv-chip').forEach(function(b){b.setAttribute('aria-pressed',String(String(get())===b.getAttribute('data-v')))})}}
+var rMode=chips('#st-mode',[['phrase',T('Фразами','Phrases')],['build',T('Набором','Word build')],['word',T('По слову','One word')]],function(){return S.mode},function(v){S.mode=v;sync()});
 var rSize=chips('#st-size',[['s',T('Небольшие','Small')],['m',T('Средние','Medium')]],function(){return S.size},function(v){S.size=v;sync()});
 var rPos=chips('#st-pos',[[.8,T('Ниже','Lower')],[.7,T('Как в сторис','Story')],[.5,T('По центру','Center')]],function(){return S.pos},function(v){S.pos=+v;sync()});
 var rLang=chips('#st-lang',[['ru','Русский'],['en','English'],['auto',T('Авто','Auto')]],function(){return S.lang},function(v){S.lang=v;sync()});
-function sync(){rSize();rPos();rLang();saveS();paint();outBlob=null;$('#st-done').hidden=true}
+function sync(){rMode();rSize();rPos();rLang();saveS();paint();outBlob=null;$('#st-done').hidden=true}
 sync();
 
 /* ---------- Mediabunny ---------- */
@@ -6531,7 +6533,8 @@ function fromWords(ws){
   var t=w.word.trim();if(!t)return;
   var gap=cur?w.start-cur.end:0;
   if(cur&&(cur.text.length+1+t.length>MAXC||gap>.7||(/[.!?…]$/.test(cur.text)&&cur.text.length>=10)||(/[,;:]$/.test(cur.text)&&cur.text.length>=MAXC*.6))){out.push(cur);cur=null}
-  if(!cur)cur={start:w.start,end:w.end,text:t};else{cur.text+=' '+t;cur.end=w.end}
+  if(!cur)cur={start:w.start,end:w.end,text:t,words:[]};else{cur.text+=' '+t;cur.end=w.end}
+  cur.words.push({start:w.start,end:w.end,word:t})
  });
  if(cur)out.push(cur);return out}
 function splitText(t){
@@ -6547,27 +6550,48 @@ function tidy(arr){
  arr.sort(function(a,b){return a.start-b.start});
  /* хвост из 1-2 коротких слов приклеиваем к предыдущей строке */
  for(var j=arr.length-1;j>0;j--){var c=arr[j],pv=arr[j-1];
-  if(c.text.length<=9&&!/[.!?…]$/.test(pv.text)&&c.start-pv.end<.5&&pv.text.length+1+c.text.length<=46){pv.text+=' '+c.text;pv.end=c.end;arr.splice(j,1)}}
+  if(c.text.length<=9&&!/[.!?…]$/.test(pv.text)&&c.start-pv.end<.5&&pv.text.length+1+c.text.length<=46){pv.text+=' '+c.text;pv.end=c.end;if(pv.words&&c.words)pv.words=pv.words.concat(c.words);else pv.words=null;arr.splice(j,1)}}
+ arr.forEach(function(l){l.wend=l.end;ensureWords(l)});
  for(var i=0;i<arr.length;i++){var n=arr[i+1];
   /* держим строку чуть дольше, но не залезаем на следующую; без пустых дырок короче 0.4 с */
   var e=arr[i].end+.25;if(n){if(n.start-e<.4)e=n.start;e=Math.min(e,n.start)}arr[i].end=Math.max(arr[i].start+.4,e)}
  return arr}
 
+/* слова строки: если текст поправили или времени слов нет, раскладываем по слогам внутри строки */
+function vw(w){return Math.max(1,(w.toLowerCase().match(/[аеёиоуыэюяaeiouy]/g)||[]).length)}
+function ensureWords(l){
+ var ws=l.text.trim().split(/\s+/).filter(Boolean);
+ if(l.words&&l.words.length===ws.length){l.words.forEach(function(w,i){w.word=ws[i]});return}
+ var a=l.start,b=Math.max(a+.2,l.wend||l.end),tot=ws.reduce(function(s,w){return s+vw(w)},0),t=a;
+ l.words=ws.map(function(w){var d=(b-a)*vw(w)/tot,o={start:t,end:t+d,word:w};t+=d;return o})}
+
 /* ---------- субтитр: отрисовка (общая для превью и рендера) ---------- */
 function wrap(ctx,text,maxW){var ws=text.split(' '),ls=[],cur='';
  ws.forEach(function(w){var t=cur?cur+' '+w:w;if(cur&&ctx.measureText(t).width>maxW){ls.push(cur);cur=w}else cur=t});if(cur)ls.push(cur);return ls}
-function drawCap(ctx,W,H,text){
- if(!text)return;
- var fs=Math.round(Math.min(W,H)*SIZES[S.size]*(W>H?1.15:1));
- ctx.save();ctx.font='500 '+fs+'px '+FONT;ctx.textAlign='center';ctx.textBaseline='middle';
- var ls=wrap(ctx,text,W*.84),lh=fs*1.22,y0=H*S.pos-(ls.length-1)*lh/2;
+/* cap = {words:[...], n: сколько слов видно} */
+function drawCap(ctx,W,H,cap){
+ if(!cap||!cap.words.length||!cap.n)return;
+ var one=S.mode==='word',fs=Math.round(Math.min(W,H)*SIZES[S.size]*(W>H?1.15:1)*(one?1.25:1));
+ ctx.save();ctx.font='500 '+fs+'px '+FONT;ctx.textAlign='left';ctx.textBaseline='middle';
+ var words=one?[cap.words[cap.n-1].replace(/[.,;:…]+$/,'')]:cap.words,n=one?1:cap.n,sp=ctx.measureText(' ').width,maxW=W*.84,rows=[],cur={w:[],x:0};
+ /* раскладка всей строки сразу, чтобы при «наборе» слова вставали на свои места и ничего не прыгало */
+ words.forEach(function(w,i){var ww=ctx.measureText(w).width,nx=cur.w.length?cur.x+sp+ww:ww;
+  if(cur.w.length&&nx>maxW){rows.push(cur);cur={w:[],x:0};nx=ww}
+  cur.w.push({t:w,i:i,x:cur.w.length?cur.x+sp:0,ww:ww});cur.x=nx});
+ rows.push(cur);
+ var lh=fs*1.22,y0=H*S.pos-(rows.length-1)*lh/2;
+ function pass(){rows.forEach(function(r,ri){var x0=W/2-r.x/2;r.w.forEach(function(o){if(o.i<n)ctx.fillText(o.t,x0+o.x,y0+ri*lh)})})}
  ctx.fillStyle='#fff';
- ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=fs*.45;ctx.shadowOffsetY=fs*.05;
- ls.forEach(function(l,i){ctx.fillText(l,W/2,y0+i*lh)});
- ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=fs*.12;ctx.shadowOffsetY=0;
- ls.forEach(function(l,i){ctx.fillText(l,W/2,y0+i*lh)});
+ ctx.shadowColor='rgba(0,0,0,.45)';ctx.shadowBlur=fs*.45;ctx.shadowOffsetY=fs*.05;pass();
+ ctx.shadowColor='rgba(0,0,0,.25)';ctx.shadowBlur=fs*.12;ctx.shadowOffsetY=0;pass();
  ctx.restore()}
-function textAt(t){for(var i=0;i<lines.length;i++){var l=lines[i];if(t>=l.start&&t<l.end)return l.text.trim()}return ''}
+function capAt(t){
+ for(var i=0;i<lines.length;i++){var l=lines[i];if(t>=l.start&&t<l.end){
+  if(!l.words)ensureWords(l);var ws=l.words.map(function(w){return w.word});
+  if(S.mode==='phrase')return {words:ws,n:ws.length};
+  var n=0;for(var k=0;k<l.words.length;k++)if(l.words[k].start<=t+.03)n=k+1;
+  return {words:ws,n:Math.max(1,n)}}}
+ return null}
 
 /* превью: тот же canvas-рисунок поверх видео */
 var pc=el('canvas','st-pc');cap.appendChild(pc);var pctx=pc.getContext('2d'),raf=0;
@@ -6578,7 +6602,7 @@ function paint(){
  var k=Math.min(r.width/vw,r.height/vh),w=vw*k,h=vh*k,dpr=Math.min(2,window.devicePixelRatio||1);
  pc.style.width=w+'px';pc.style.height=h+'px';pc.style.left=(r.width-w)/2+'px';pc.style.top=(r.height-h)/2+'px';
  if(pc.width!==Math.round(w*dpr)){pc.width=Math.round(w*dpr);pc.height=Math.round(h*dpr)}
- pctx.clearRect(0,0,pc.width,pc.height);drawCap(pctx,pc.width,pc.height,textAt(vid.currentTime));
+ pctx.clearRect(0,0,pc.width,pc.height);drawCap(pctx,pc.width,pc.height,capAt(vid.currentTime));
  var on=list.querySelector('.on'),t=vid.currentTime,idx=-1;for(var i=0;i<lines.length;i++)if(t>=lines[i].start&&t<lines[i].end){idx=i;break}
  if(on&&+on.dataset.i!==idx)on.classList.remove('on');if(idx>=0){var li=list.children[idx];if(li)li.classList.add('on')}}
 function loop(){paint();if(!vid.paused)raf=requestAnimationFrame(loop)}
@@ -6593,7 +6617,7 @@ function renderList(){
   var li=el('li','st-line');li.dataset.i=i;
   var tm=el('button','st-t');tm.type='button';tm.textContent=fmt(l.start);tm.onclick=function(){vid.currentTime=l.start+.01;paint()};
   var tx=el('input','st-x');tx.value=l.text;tx.setAttribute('enterkeyhint','done');
-  tx.oninput=function(){l.text=tx.value;outBlob=null;$('#st-done').hidden=true;paint()};
+  tx.oninput=function(){l.text=tx.value;ensureWords(l);outBlob=null;$('#st-done').hidden=true;paint()};
   tx.onfocus=function(){if(vid.paused){vid.currentTime=l.start+.01;paint()}};
   tx.onkeydown=function(e){if(e.key==='Enter')tx.blur()};
   li.appendChild(tm);li.appendChild(tx);list.appendChild(li)})}
@@ -6673,7 +6697,7 @@ function render(){
   return MB.Conversion.init({input:input,output:output,
    video:{width:W,height:H,fit:'fill',codec:codec,quality:MB.QUALITY_HIGH,forceTranscode:true,allowTransformationMetadata:false,
     frameRate:fps>31?30:undefined,processedWidth:W,processedHeight:H,
-    process:function(s){s.draw(ctx,0,0,W,H);drawCap(ctx,W,H,textAt(s.timestamp));return cv}},
+    process:function(s){s.draw(ctx,0,0,W,H);drawCap(ctx,W,H,capAt(s.timestamp));return cv}},
    audio:{}})}).then(function(conv){
   if(!conv.isValid)throw new Error('invalid:'+JSON.stringify(conv.discardedTracks.map(function(d){return d.reason})));
   conv.onProgress=function(p){pr(p)};

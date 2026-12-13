@@ -6593,8 +6593,10 @@ function err(code,j){
   net:T('Нет связи с сервером. Проверь интернет и попробуй ещё раз.','Can\'t reach the server. Check your connection.'),
   empty:T('Не нашёл речи в видео.','No speech found in the video.'),
   old:T('Браузер не умеет собирать видео. Обнови iOS до 16.4+ или открой в Chrome.','This browser can\'t render video. Update iOS to 16.4+ or use Chrome.'),
-  decode:T('Не получилось прочитать видео. Попробуй другой файл.','Couldn\'t read the video. Try another file.')};
- say(m[code]||T('Что-то пошло не так. Попробуй ещё раз.','Something went wrong. Try again.'),true);pr(null);busy=false;
+  decode:T('Не получилось прочитать видео. Попробуй другой файл.','Couldn\'t read the video. Try another file.'),
+  engine:T('Распознавание не ответило. Попробуй ещё раз через минуту.','Recognition didn\'t respond. Try again in a minute.'),
+  down:T('Сервер распознавания пока не подключён или не отвечает.','The recognition server isn\'t connected yet or not responding.')};
+ say((m[code]||T('Что-то пошло не так. Попробуй ещё раз.','Something went wrong. Try again.'))+(j&&j.status?' ('+j.status+')':''),true);pr(null);busy=false;
  if(code==='limit'&&!(window.TapPro&&window.TapPro.isPro())){var a=el('a','st-pro');a.href='/pro/';a.textContent=T(' Оформить Pro',' Get Pro');note.appendChild(a)}
  goal('subs_err',{code:code})}
 
@@ -6622,7 +6624,7 @@ function start(f){
   var h={'content-type':'audio/wav','x-duration':String(Math.round(dur))};if(tk)h.authorization='Bearer '+tk;
   return fetch(API+'/transcribe'+(S.lang==='auto'?'':'?lang='+S.lang),{method:'POST',headers:h,body:wav})
    .catch(function(){throw {code:'net'}})
-   .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok)throw {code:j.error||'x',j:j};return j})})
+   .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){j.status=r.status;throw {code:j.error||'down',j:j}}return j})})
    .finally(function(){clearInterval(tm)})}).then(function(j){
   var arr=j.words&&j.words.length?fromWords(j.words):j.segments&&j.segments.length?fromSegs(j.segments):j.text?fromSegs([{start:0,end:dur,text:j.text}]):[];
   if(!arr.length)throw {code:'empty'};

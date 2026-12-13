@@ -1170,6 +1170,12 @@ body:has(#sgStage[style*="flex"]):has(#sg-work:not([hidden])) .utilbar{visibilit
 .st-line{display:flex;align-items:center;gap:8px;background:var(--chip);border-radius:12px;padding:4px 6px 4px 4px;border:1.5px solid transparent}
 .st-line.on{border-color:var(--accent)}
 .st-t{flex:none;border:0;background:var(--chip-on);color:var(--muted);font:600 12px var(--fu);font-variant-numeric:tabular-nums;border-radius:8px;min-height:36px;padding:0 8px;cursor:pointer}
+.st-go{position:relative;overflow:hidden;isolation:isolate}
+.st-go span{position:relative;z-index:2;font-variant-numeric:tabular-nums}
+.st-fill{position:absolute;inset:0;z-index:1;background:rgba(255,255,255,.28);transform-origin:left;transform:scaleX(0);transition:transform .25s linear}
+.st-go.busy{pointer-events:none;background:color-mix(in srgb,var(--accent) 55%,var(--chip))}
+.st-go.busy::after{content:'';position:absolute;top:0;bottom:0;left:-40%;width:40%;z-index:1;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent);animation:stShine 1.2s linear infinite}
+@keyframes stShine{to{left:100%}}
 .st-x{flex:1;min-width:0;border:0;background:transparent;color:var(--ink);font:500 15px var(--fu);min-height:40px;padding:0 4px;outline:0}
   /* ---- audio converter ---- */
   #acStage{flex:1;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;
@@ -1421,10 +1427,6 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
     </button>
 
     <div class="cathdr">ТВОРЧЕСТВО</div>
-    <button class="appbtn" data-app="st" aria-label="Субтитры">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15h6M15 15h2M7 11.5h2M11 11.5h6"/></svg>
-      <span>Субтитры</span>
-    </button>
     <button class="appbtn" data-app="note" aria-label="Случайная нота">
       <svg viewBox="0 0 24 24" fill="currentColor"><path d="M11 4.2 18 6v3.1l-5-1.45V16a3 3 0 1 1-2-2.83V4.2z"/></svg>
       <span>Случайная нота</span>
@@ -1486,6 +1488,10 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
     <button class="appbtn" data-app="dl" aria-label="Скачать видео">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M12 7.5v5M9.8 10.6l2.2 2.2 2.2-2.2M8 20h8"/></svg>
       <span>Скачать видео</span>
+    </button>
+    <button class="appbtn" data-app="st" aria-label="Субтитры">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M7 15h6M15 15h2M7 11.5h2M11 11.5h6"/></svg>
+      <span>Субтитры</span>
     </button>
     <button class="appbtn" data-app="ticker" aria-label="Бегущая строка">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 14V9.5L9 12l2-2.5V14M14 9.5V14M14 9.5h2.3a1.6 1.6 0 0 1 0 3.2H14"/></svg>
@@ -6425,7 +6431,7 @@ var S={size:'s',pos:.7,lang:EN?'en':'ru',mode:'phrase'};
 try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv){if(sv.size==='m')S.size='m';if(sv.pos>=.4&&sv.pos<=.85)S.pos=+sv.pos;if(/^(ru|en|auto)$/.test(sv.lang))S.lang=sv.lang;if(/^(phrase|build|word)$/.test(sv.mode))S.mode=sv.mode}}catch(e){}
 function saveS(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var SIZES={s:.036,m:.046},FONT='system-ui,-apple-system,"SF Pro Text","Helvetica Neue",Roboto,Arial,sans-serif';
-var file=null,url='',dur=0,lines=[],busy=false,MB=null,outBlob=null,outName='',PCM=null;
+var file=null,url='',dur=0,lines=[],busy=false,MB=null,outBlob=null,outFile=null,outName='',PCM=null;
 function goal(g,p){try{if(window.ym)window.ym(109713949,'reachGoal',g,p)}catch(e){}}
 function el(t,c){var e=document.createElement(t);if(c)e.className=c;return e}
 
@@ -6442,8 +6448,7 @@ host.innerHTML=
  '<div class="cv-label" data-k="size"></div><div class="cv-chips" id="st-size"></div>'+
  '<div class="cv-label" data-k="pos"></div><div class="cv-chips" id="st-pos"></div>'+
  '<div class="cv-label" data-k="txt"></div><ul class="st-lines" id="st-lines"></ul>'+
- '<div class="cv-bar"><button type="button" class="cv-btn" id="st-go"></button><button type="button" class="cv-ghost" id="st-new"></button></div>'+
- '<div class="cv-bar" id="st-done" hidden><button type="button" class="cv-btn" id="st-save"></button></div>'+
+ '<div class="cv-bar"><button type="button" class="cv-btn st-go" id="st-go"><i class="st-fill"></i><span></span></button><button type="button" class="cv-ghost" id="st-new"></button></div>'+
 '</div>'+
 '<div class="cv-label" data-k="lang" id="st-langl"></div><div class="cv-chips" id="st-lang"></div>'+
 '</div>';
@@ -6452,7 +6457,13 @@ var L={mode:T('Как показывать','Style'),size:T('Размер','Size
 host.querySelectorAll('[data-k]').forEach(function(e){e.textContent=L[e.getAttribute('data-k')]});
 $('.cv-sub').textContent=T('Закидываешь разговорное видео, получаешь его с аккуратными субтитрами, как в сторис. Речь распознаётся автоматически, текст можно поправить, видео собирается прямо на телефоне.','Drop a talking video and get it back with neat story-style subtitles. Speech is recognised automatically, you can fix the text, the video is rendered right on your phone.');
 $('.cv-pick span').textContent=T('Выбрать видео','Choose video');
-$('#st-go').textContent=T('Сделать видео','Make video');$('#st-new').textContent=T('Другое видео','Another video');$('#st-save').textContent=T('Сохранить видео','Save video');
+var go=$('#st-go'),goT=go.querySelector('span'),goF=go.querySelector('.st-fill');$('#st-new').textContent=T('Другое видео','Another video');
+var IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+/* кнопка: idle → busy (полоса слева направо + блик) → done (сохранить) */
+function goState(st,p){go.classList.toggle('busy',st==='busy');go.classList.toggle('done',st==='done');
+ if(st==='busy'){goF.style.transform='scaleX('+Math.max(0,Math.min(1,p||0))+')';goT.textContent=T('Собираю… ','Rendering… ')+Math.round((p||0)*100)+'%'}
+ else{goF.style.transform='scaleX(0)';goT.textContent=st==='done'?T('Сохранить видео','Save video'):T('Сделать видео','Make video')}}
+goState('idle');
 var note=$('#st-note'),prog=$('#st-prog'),bar=prog.querySelector('i'),work=$('#st-work'),vid=$('#st-vid'),cap=$('#st-cap'),list=$('#st-lines'),inp=$('#st-input');
 function say(t,err){note.textContent=t||'';note.classList.toggle('st-err',!!err)}
 function pr(v){if(v==null){prog.hidden=true;return}prog.hidden=false;bar.style.width=Math.round(Math.max(0,Math.min(1,v))*100)+'%'}
@@ -6464,7 +6475,7 @@ var rMode=chips('#st-mode',[['phrase',T('Фразами','Phrases')],['build',T(
 var rSize=chips('#st-size',[['s',T('Небольшие','Small')],['m',T('Средние','Medium')]],function(){return S.size},function(v){S.size=v;sync()});
 var rPos=chips('#st-pos',[[.8,T('Ниже','Lower')],[.7,T('Как в сторис','Story')],[.5,T('По центру','Center')]],function(){return S.pos},function(v){S.pos=+v;sync()});
 var rLang=chips('#st-lang',[['ru','Русский'],['en','English'],['auto',T('Авто','Auto')]],function(){return S.lang},function(v){S.lang=v;sync()});
-function sync(){rMode();rSize();rPos();rLang();saveS();paint();outBlob=null;$('#st-done').hidden=true}
+function sync(){rMode();rSize();rPos();rLang();saveS();paint();outBlob=null;outFile=null;if(!busy)goState('idle')}
 sync();
 
 /* ---------- Mediabunny ---------- */
@@ -6617,7 +6628,7 @@ function renderList(){
   var li=el('li','st-line');li.dataset.i=i;
   var tm=el('button','st-t');tm.type='button';tm.textContent=fmt(l.start);tm.onclick=function(){vid.currentTime=l.start+.01;paint()};
   var tx=el('input','st-x');tx.value=l.text;tx.setAttribute('enterkeyhint','done');
-  tx.oninput=function(){l.text=tx.value;ensureWords(l);outBlob=null;$('#st-done').hidden=true;paint()};
+  tx.oninput=function(){l.text=tx.value;ensureWords(l);outBlob=null;outFile=null;if(!busy)goState('idle');paint()};
   tx.onfocus=function(){if(vid.paused){vid.currentTime=l.start+.01;paint()}};
   tx.onkeydown=function(e){if(e.key==='Enter')tx.blur()};
   li.appendChild(tm);li.appendChild(tx);list.appendChild(li)})}
@@ -6625,7 +6636,7 @@ function renderList(){
 /* ---------- шаги ---------- */
 function reset(){
  if(url)URL.revokeObjectURL(url);url='';file=null;lines=[];outBlob=null;
- vid.removeAttribute('src');vid.load();work.hidden=true;$('#st-done').hidden=true;$('.cv-pick').hidden=false;
+ vid.removeAttribute('src');vid.load();work.hidden=true;goState('idle');$('.cv-pick').hidden=false;
  $('#st-lang').hidden=false;$('#st-langl').hidden=false;say('');pr(null);inp.value=''}
 $('#st-new').onclick=function(){if(!busy)reset()};
 
@@ -6681,9 +6692,9 @@ function start(f){
  }).catch(function(e){busy=false;if(e&&e.code)return err(e.code,e.j);if(e&&e.message==='noaudio')return err('noaudio');console.error(e);err('decode')})}
 
 /* ---------- рендер ---------- */
-$('#st-go').onclick=function(){if(busy||!file)return;if(outBlob){share();return}render()};
+go.onclick=function(){if(busy||!file)return;if(outBlob){share();return}render()};
 function render(){
- busy=true;vid.pause();say(T('Собираю видео… Не закрывай страницу.','Rendering… Keep this page open.'));pr(0);$('#st-go').disabled=true;
+ busy=true;vid.pause();say(T('Собираю видео. Не закрывай страницу и не блокируй телефон.','Rendering. Keep this page open and the screen on.'));goState('busy',0);
  var input=new MB.Input({source:new MB.BlobSource(file),formats:MB.ALL_FORMATS}),
   target=new MB.BufferTarget(),output=new MB.Output({format:new MB.Mp4OutputFormat({fastStart:'in-memory'}),target:target}),W,H,cv,ctx;
  input.getPrimaryVideoTrack().then(function(vt){
@@ -6700,21 +6711,24 @@ function render(){
     process:function(s){s.draw(ctx,0,0,W,H);drawCap(ctx,W,H,capAt(s.timestamp));return cv}},
    audio:{}})}).then(function(conv){
   if(!conv.isValid)throw new Error('invalid:'+JSON.stringify(conv.discardedTracks.map(function(d){return d.reason})));
-  conv.onProgress=function(p){pr(p)};
+  conv.onProgress=function(p){goState('busy',p)};
   return conv.execute()}).then(function(){
   outBlob=new Blob([target.buffer],{type:'video/mp4'});
   outName=(file.name||'video').replace(/\.[^.]+$/,'')+'_subs.mp4';
-  busy=false;pr(null);$('#st-go').disabled=false;$('#st-done').hidden=false;
-  say(T('Видео готово.','Video is ready.'));goal('subs_render');share(true);
- }).catch(function(e){$('#st-go').disabled=false;busy=false;if(e&&e.code)return err(e.code);console.error(e);say(T('Не получилось собрать видео: ','Render failed: ')+(e&&e.message||e),true);pr(null);goal('subs_err',{code:'render'})})}
+  outFile=new File([outBlob],outName,{type:'video/mp4'});
+  busy=false;goState('done');
+  say(IOS?T('Готово! Жми «Сохранить видео», в меню выбери «Сохранить видео», и ролик окажется в Фото.','Done! Tap “Save video”, then choose “Save Video” in the menu.'):T('Готово! Жми «Сохранить видео».','Done! Tap “Save video”.'));goal('subs_render');
+ }).catch(function(e){busy=false;goState('idle');if(e&&e.code)return err(e.code);console.error(e);say(T('Не получилось собрать видео: ','Render failed: ')+(e&&e.message||e),true);pr(null);goal('subs_err',{code:'render'})})}
 
-function dl(){var a=document.createElement('a'),u=URL.createObjectURL(outBlob);a.href=u;a.download=outName;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},60000)}
-function share(auto){
- if(!outBlob)return;var f=new File([outBlob],outName,{type:'video/mp4'});
- if(navigator.canShare&&navigator.share){var ok=false;try{ok=navigator.canShare({files:[f]})}catch(e){}
-  if(ok){navigator.share({files:[f]}).catch(function(e){if(e&&e.name==='NotAllowedError'&&auto)return;if(!e||e.name!=='AbortError')dl()});return}}
+function inTG(){try{return /tgWebApp/.test(location.hash)||!!window.TelegramWebviewProxy||sessionStorage.getItem('tap_tg')==='1'}catch(e){return false}}
+function dl(){var a=document.createElement('a'),u=URL.createObjectURL(outBlob);a.href=u;a.download=outName;document.body.appendChild(a);a.click();a.remove();setTimeout(function(){URL.revokeObjectURL(u)},120000);
+ say(inTG()?T('Telegram не даёт сохранять видео из мини-аппок. Открой tap-app.ru/subtitles в Safari или Chrome.','Telegram blocks saving videos from mini apps. Open tap-app.ru/subtitles in Safari or Chrome.')
+  :IOS?T('Файл сохранён в «Файлы» → «Загрузки». Оттуда: Поделиться → «Сохранить видео».','Saved to Files → Downloads. From there: Share → Save Video.'):T('Видео скачано.','Video downloaded.'))}
+function share(){
+ if(!outFile)return;
+ if(navigator.canShare&&navigator.share){var ok=false;try{ok=navigator.canShare({files:[outFile]})}catch(e){}
+  if(ok){navigator.share({files:[outFile]}).then(function(){goal('subs_saved')}).catch(function(e){if(!e||e.name!=='AbortError')dl()});return}}
  dl()}
-$('#st-save').onclick=function(){share()};
 host.addEventListener('pointerdown',function(e){e.stopPropagation()});
 window.stHide=function(){try{vid.pause()}catch(e){}};
 })();

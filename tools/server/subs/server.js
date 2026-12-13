@@ -100,8 +100,9 @@ function norm(j) {
 async function callOfox(buf, lang) {
   const fd = new FormData();
   fd.append('file', new Blob([buf], { type: 'audio/wav' }), 'audio.wav');
-  fd.append('model', 'openai/gpt-4o-transcribe-diarize');
-  fd.append('response_format', 'diarized_json');
+  // Ofox пропускает только json: текст без таймингов, время слов считает телефон по паузам
+  fd.append('model', env('OFOX_MODEL', 'openai/gpt-4o-transcribe-diarize'));
+  fd.append('response_format', 'json');
   fd.append('chunking_strategy', 'auto');
   if (lang) fd.append('language', lang);
   const r = await fetch('https://api.ofox.ai/v1/audio/transcriptions', {

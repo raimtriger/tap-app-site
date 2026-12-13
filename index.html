@@ -6423,7 +6423,7 @@ var S={size:'s',pos:.7,lang:EN?'en':'ru'};
 try{var sv=JSON.parse(localStorage.getItem(KEY)||'null');if(sv){if(sv.size==='m')S.size='m';if(sv.pos>=.4&&sv.pos<=.85)S.pos=+sv.pos;if(/^(ru|en|auto)$/.test(sv.lang))S.lang=sv.lang}}catch(e){}
 function saveS(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
 var SIZES={s:.036,m:.046},FONT='system-ui,-apple-system,"SF Pro Text","Helvetica Neue",Roboto,Arial,sans-serif';
-var file=null,url='',dur=0,lines=[],busy=false,MB=null,outBlob=null,outName='';
+var file=null,url='',dur=0,lines=[],busy=false,MB=null,outBlob=null,outName='',PCM=null;
 function goal(g,p){try{if(window.ym)window.ym(109713949,'reachGoal',g,p)}catch(e){}}
 function el(t,c){var e=document.createElement(t);if(c)e.className=c;return e}
 
@@ -6493,12 +6493,33 @@ function extractAudio(input,onp){
    return step()})}
   pos=1;
   return step().then(function(){
-   var pcm=new Int16Array(total),o=0;chunks.forEach(function(c){for(var i=0;i<c.length;i++){var v=Math.max(-1,Math.min(1,c[i]));pcm[o++]=v<0?v*32768:v*32767}});
+   var pcm=new Int16Array(total),o=0;PCM=pcm;chunks.forEach(function(c){for(var i=0;i<c.length;i++){var v=Math.max(-1,Math.min(1,c[i]));pcm[o++]=v<0?v*32768:v*32767}});
    var hd=new DataView(new ArrayBuffer(44)),bytes=pcm.length*2;
    function w4(o,t){for(var i=0;i<4;i++)hd.setUint8(o+i,t.charCodeAt(i))}
    w4(0,'RIFF');hd.setUint32(4,36+bytes,true);w4(8,'WAVE');w4(12,'fmt ');hd.setUint32(16,16,true);hd.setUint16(20,1,true);hd.setUint16(22,1,true);
    hd.setUint32(24,OUT,true);hd.setUint32(28,OUT*2,true);hd.setUint16(32,2,true);hd.setUint16(34,16,true);w4(36,'data');hd.setUint32(40,bytes,true);
    return new Blob([hd,pcm],{type:'audio/wav'})})})}
+
+/* ---------- выравнивание текста по паузам (когда модель не дала время) ---------- */
+function speechRegions(pcm){
+ var SR=16000,F=320,n=Math.floor(pcm.length/F),e=new Float32Array(n);
+ for(var i=0;i<n;i++){var s=0;for(var j=i*F;j<(i+1)*F;j++){var v=pcm[j]/32768;s+=v*v}e[i]=Math.sqrt(s/F)}
+ var so=Array.prototype.slice.call(e).sort(function(a,b){return a-b}),lo=so[Math.floor(n*.15)]||0,hi=so[Math.floor(n*.95)]||0,th=lo+(hi-lo)*.18;
+ var reg=[],on=-1;
+ for(i=0;i<=n;i++){var sp=i<n&&e[i]>th;if(sp&&on<0)on=i;if(!sp&&on>=0){reg.push([on*F/SR,i*F/SR]);on=-1}}
+ /* склеиваем короткие паузы внутри фразы, выкидываем щелчки */
+ var m=[];reg.forEach(function(r){var l=m[m.length-1];if(l&&r[0]-l[1]<.22)l[1]=r[1];else m.push([r[0],r[1]])});
+ return m.filter(function(r){return r[1]-r[0]>=.12})}
+function alignText(text,pcm,D){
+ var ws=text.split(/\s+/).filter(Boolean);if(!ws.length)return[];
+ var reg=pcm?speechRegions(pcm):[];if(!reg.length)reg=[[0,D]];
+ var tot=reg.reduce(function(a,r){return a+r[1]-r[0]},0);
+ function wt(w){var v=(w.toLowerCase().match(/[аеёиоуыэюяaeiouy]/g)||[]).length;return Math.max(1,v)+(/[.!?…]$/.test(w)?1.2:/[,;:—-]$/.test(w)?.5:0)}
+ var W=ws.map(wt),sum=W.reduce(function(a,b){return a+b},0);
+ /* карта: доля «речевого времени» → реальное время */
+ function at(f){var t=f*tot;for(var i=0;i<reg.length;i++){var d=reg[i][1]-reg[i][0];if(t<=d)return reg[i][0]+t;t-=d}return reg[reg.length-1][1]}
+ var acc=0;return ws.map(function(w,i){var base=Math.max(1,(w.toLowerCase().match(/[аеёиоуыэюяaeiouy]/g)||[]).length),a=acc/sum,b=(acc+base)/sum;acc+=W[i];
+  var st=at(a+1e-6),en=at(b-1e-6);return {start:st,end:Math.max(st+.08,en),word:w}})}
 
 /* ---------- разбивка на строки ---------- */
 var MAXC=34;
@@ -6624,7 +6645,7 @@ function start(f){
    .catch(function(){throw {code:'net'}})
    .then(function(r){return r.json().catch(function(){return{}}).then(function(j){if(!r.ok){j.status=r.status;throw {code:j.error||'down',j:j}}return j})})
    .finally(function(){clearInterval(tm)})}).then(function(j){
-  var arr=j.words&&j.words.length?fromWords(j.words):j.segments&&j.segments.length?fromSegs(j.segments):j.text?fromSegs([{start:0,end:dur,text:j.text}]):[];
+  var arr=j.words&&j.words.length?fromWords(j.words):j.segments&&j.segments.length?fromSegs(j.segments):j.text?fromWords(alignText(j.text,PCM,dur)):[];PCM=null;
   if(!arr.length)throw {code:'empty'};
   lines=tidy(arr);pr(null);busy=false;
   url=URL.createObjectURL(f);vid.src=url;work.hidden=false;$('.cv-pick').hidden=true;$('#st-lang').hidden=true;$('#st-langl').hidden=true;

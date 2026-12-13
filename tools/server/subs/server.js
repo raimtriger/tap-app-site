@@ -21,16 +21,19 @@ const FREE_PER_DAY = +env('FREE_PER_DAY', 3);
 const PRO_PER_DAY = +env('PRO_PER_DAY', 30);
 const FREE_MAX_SEC = +env('FREE_MAX_SEC', 90);
 const PRO_MAX_SEC = +env('PRO_MAX_SEC', 300);
-const DAILY_CAP = +env('DAILY_CAP', 400);           // всего расшифровок в сутки на всех, защита баланса
+const DAILY_CAP = +env('DAILY_CAP', 400);           // всего расшифровок в сутки на всех
+const DAILY_USD = +env('DAILY_USD', 1);             // потолок трат на распознавание в сутки, $
+const PRICE_MIN = +env('PRICE_PER_MIN', 0.006);     // цена минуты, $
 const MAX_BYTES = 22 * 1024 * 1024;
 const PAY = env('PAY_URL', 'http://127.0.0.1:3020');
 const ORIGIN_OK = /^https:\/\/([a-z0-9-]+\.)?tap-app\.ru$|^http:\/\/localhost(:\d+)?$|^http:\/\/127\.0\.0\.1(:\d+)?$/;
 
 const DB = path.join(DIR, 'usage.json');
-let db = { day: '', ip: {}, user: {}, total: 0 };
+let db = { day: '', ip: {}, user: {}, total: 0, usd: 0 };
 try { db = JSON.parse(fs.readFileSync(DB, 'utf8')); } catch (e) {}
 const today = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Moscow' });
-function roll() { if (db.day !== today()) db = { day: today(), ip: {}, user: {}, total: 0 }; }
+function roll() { if (db.day !== today()) db = { day: today(), ip: {}, user: {}, total: 0, usd: 0 }; db.usd = db.usd || 0; }
+const cost = sec => Math.max(10, sec) / 60 * PRICE_MIN;
 let saveT = 0;
 function save() { clearTimeout(saveT); saveT = setTimeout(() => fs.writeFile(DB, JSON.stringify(db), () => {}), 500); }
 const log = (...a) => console.log(new Date().toISOString(), ...a);
@@ -142,7 +145,7 @@ const srv = http.createServer(async (req, res) => {
   const p = url.pathname.replace(/^\/tapapp-subs/, '') || '/';
   if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
   try {
-    if (p === '/health') { roll(); return send(res, 200, { ok: true, ofox: !!OFOX_KEY, groq: !!GROQ_KEY, today: db.total }); }
+    if (p === '/health') { roll(); return send(res, 200, { ok: true, ofox: !!OFOX_KEY, groq: !!GROQ_KEY, today: db.total, usd: +db.usd.toFixed(3), capUsd: DAILY_USD }); }
     if (p === '/limits') {
       roll();
       const me = await whoami(req.headers.authorization);
@@ -159,8 +162,8 @@ const srv = http.createServer(async (req, res) => {
       const bag = me ? db.user : db.ip;
       const per = pro ? PRO_PER_DAY : FREE_PER_DAY, maxSec = pro ? PRO_MAX_SEC : FREE_MAX_SEC;
       if ((bag[key] || 0) >= per) return send(res, 429, { error: 'limit', pro, per });
-      if (db.total >= DAILY_CAP) return send(res, 503, { error: 'cap' });
       const dur = +req.headers['x-duration'] || 0;
+      if (db.total >= DAILY_CAP || db.usd + cost(dur) > DAILY_USD) return send(res, 503, { error: 'cap' });
       if (dur > maxSec + 1) return send(res, 413, { error: 'long', maxSec, pro });
       if (busy >= 4) return send(res, 503, { error: 'busy' });
       const buf = await readBody(req);
@@ -170,7 +173,7 @@ const srv = http.createServer(async (req, res) => {
       try {
         const lang = /^[a-z]{2}$/.test(url.searchParams.get('lang') || '') ? url.searchParams.get('lang') : '';
         const o = await transcribe(buf, lang);
-        bag[key] = (bag[key] || 0) + 1; db.total++; save();
+        bag[key] = (bag[key] || 0) + 1; db.total++; if (o.engine !== 'groq') db.usd += cost(dur); save();
         log('ok', o.engine, key, Math.round(dur) + 's', (Date.now() - t0) + 'ms', o.segments.length + 'seg', o.words.length + 'w');
         return send(res, 200, { ok: true, engine: o.engine, text: o.text, segments: o.segments, words: o.words, left: Math.max(0, per - bag[key]) });
       } finally { busy--; }

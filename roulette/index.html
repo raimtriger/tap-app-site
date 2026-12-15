@@ -4509,10 +4509,10 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
     if(window.TapPro&&!window.TapPro.act()) return;
     dlInput.blur(); dlBusy=true; dlGo.disabled=true; dlAbort=('AbortController' in window)?new AbortController():null;
     dlStage.classList.add('busy'); dlProg(null); dlHint.textContent='Ищу видео…';
-    var sig=dlAbort?{signal:dlAbort.signal}:{};
+    var sig=dlAbort?{signal:dlAbort.signal,cache:'no-store'}:{cache:'no-store'};
     function wait(ms){ return new Promise(function(ok){ setTimeout(ok,ms); }); }
     function resolveShort(n){
-      return fetch(DL_API+'resolve?u='+encodeURIComponent(url),sig).then(function(r){ return r.json(); }).then(function(j){
+      return fetch(DL_API+'resolve?u='+encodeURIComponent(url)+'&_='+Date.now(),sig).then(function(r){ return r.json(); }).then(function(j){
         if(j&&j.url){ url=j.url; return; }
         if(n>0) return wait(600).then(function(){ return resolveShort(n-1); });
       }).catch(function(e){ if(e&&e.name==='AbortError') throw e; if(n>0) return wait(600).then(function(){ return resolveShort(n-1); }); });
@@ -4520,7 +4520,7 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
     function ask(n){
       return fetch(DL_API,{method:'POST',headers:{'Accept':'application/json','Content-Type':'application/json'},
         body:JSON.stringify({url:url,videoQuality:'1080',downloadMode:'auto',filenameStyle:'basic',youtubeVideoContainer:'mp4',alwaysProxy:true}),
-        signal:sig.signal})
+        signal:sig.signal,cache:'no-store'})
       .then(function(r){ return r.json().catch(function(){ return {status:'error',error:{code:'http.'+r.status}}; }); })
       .then(function(d){
         var c=d&&d.status==='error'&&d.error&&String(d.error.code||'');
@@ -4547,7 +4547,7 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
   }
   function dlFetchFile(link,name){
     dlHint.textContent='Качаю…';
-    return fetch(link,dlAbort?{signal:dlAbort.signal}:{}).then(function(r){
+    return fetch(link,dlAbort?{signal:dlAbort.signal,cache:'no-store'}:{cache:'no-store'}).then(function(r){
       if(!r.ok) throw new Error('http '+r.status);
       var total=+r.headers.get('Content-Length')||+r.headers.get('Estimated-Content-Length')||0;
       var type=(r.headers.get('Content-Type')||'');

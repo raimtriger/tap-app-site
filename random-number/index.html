@@ -1026,6 +1026,26 @@
   :root.light, :root.light body{background:#f4f1ea;}
   :root.light body::before{background:none;}
 
+  /* ТЕСТ ДИЗАЙНА: бумага и чернила, как на raimtriger.com. Включается кнопкой «ТЕСТ» внизу */
+  @font-face{font-family:"RC";font-weight:100 900;font-display:swap;src:url(/assets/rt-rc-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+  @font-face{font-family:"RC";font-weight:100 900;font-display:swap;src:url(/assets/rt-rc-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
+  #rtBtn{width:auto;min-width:40px;padding:0 12px;border-radius:20px;font:700 11px/1 var(--fu);letter-spacing:.12em}
+  :root.rt{--fd:"RC","Arial Narrow",system-ui,sans-serif;--rtacc:#1f5a3c;
+    color-scheme:light;--bg:#f3f1ec;--ink:#121212;--accent:var(--rtacc);--muted:#6b685f;
+    --chip:#e6e2d8;--chip-on:#d8d3c5;--line:#121212;--panel:#f3f1ec;}
+  :root.rt, :root.rt body{background:#f3f1ec url(/assets/rt-paper.webp) 0 0/480px;}
+  :root.rt .themebtn,:root.rt #menuBtn{border-radius:0;border:1.5px solid var(--ink);background:transparent}
+  :root.rt #rtBtn{background:var(--ink);color:var(--bg);border-radius:0}
+  :root.rt .appnav{box-shadow:none}
+  :root.rt .appnav.open{box-shadow:-10px 0 30px rgba(18,18,18,.18)}
+  :root.rt #menuBtn span{background:var(--ink)}
+  :root.rt .appnav{background:#f3f1ec url(/assets/rt-paper.webp) 0 0/480px;border-left:1.5px solid var(--ink)}
+  :root.rt .appbtn{border-radius:0;color:var(--ink)}
+  :root.rt .appnav .cathdr{color:var(--accent);opacity:1;font-family:var(--fd);letter-spacing:.2em;font-size:12px}
+  :root.rt .appnav .legalnote{color:var(--muted)}
+  :root.rt .titlewrap,:root.rt .titlewrap *{font-family:var(--fd)!important;font-weight:800!important;text-transform:uppercase;letter-spacing:.01em}
+  :root.rt .chip,:root.rt .pill,:root.rt button.btn{border-radius:0}
+
   /* utility row: socials + theme toggle, centered above the controls */
   .utilbar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 6px);
     display:flex;justify-content:center;align-items:center;gap:10px;z-index:6;}
@@ -1559,6 +1579,7 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
 
   <div class="utilbar">
     <button class="themebtn" id="themeBtn" aria-label="Сменить тему"></button>
+    <button class="themebtn" id="rtBtn" aria-label="Тест нового дизайна">ТЕСТ</button>
     <button class="themebtn" id="soundBtn" aria-label="Звук"></button>
     <button class="themebtn" id="favBtn" aria-label="В избранное" style="display:none"></button>
   </div>
@@ -6955,6 +6976,26 @@ window.stHide=function(){try{vid.pause()}catch(e){}};
       navigator.serviceWorker.register('/sw.js').catch(function(){});
     });
   }
+</script>
+<script>
+(function(){
+  var root=document.documentElement,ACC=['#1f5a3c','#1d3fa8','#c2570c'],st=0;
+  try{st=parseInt(localStorage.getItem('tap_rt')||'0',10)||0}catch(e){}
+  function apply(){
+    root.classList.toggle('rt',st>0);
+    if(st>0)root.style.setProperty('--rtacc',ACC[st-1]);else root.style.removeProperty('--rtacc');
+    var b=document.getElementById('rtBtn'); if(b)b.textContent=st>0?('ТЕСТ '+st):'ТЕСТ';
+    var m=document.querySelector('meta[name="theme-color"]'); if(m)m.setAttribute('content',st>0?'#f3f1ec':'#141414');
+  }
+  apply();
+  document.addEventListener('DOMContentLoaded',function(){
+    var b=document.getElementById('rtBtn'); if(!b)return; apply();
+    b.addEventListener('click',function(){
+      st=(st+1)%(ACC.length+1); apply();
+      try{localStorage.setItem('tap_rt',String(st))}catch(e){}
+    });
+  });
+})();
 </script>
 </body>
 </html>

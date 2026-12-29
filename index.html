@@ -1024,46 +1024,6 @@
   :root.light, :root.light body{background:#f4f1ea;}
   :root.light body::before{background:none;}
 
-  /* ТЕСТ ДИЗАЙНА: тихая типографика. Включается кнопкой «ТЕСТ» внизу */
-  @font-face{font-family:"Co";font-weight:300 700;font-display:swap;src:url(/assets/rt-co-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-  @font-face{font-family:"Co";font-weight:300 700;font-display:swap;src:url(/assets/rt-co-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
-  @font-face{font-family:"Co";font-style:italic;font-weight:300 700;font-display:swap;src:url(/assets/rt-coi-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-  @font-face{font-family:"Co";font-style:italic;font-weight:300 700;font-display:swap;src:url(/assets/rt-coi-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
-  @font-face{font-family:"On";font-weight:100 900;font-display:swap;src:url(/assets/rt-on-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-  @font-face{font-family:"On";font-weight:100 900;font-display:swap;src:url(/assets/rt-on-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
-  @font-face{font-family:"Pm";font-weight:400;font-display:swap;src:url(/assets/rt-pm-cyr.woff2) format("woff2");unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
-  @font-face{font-family:"Pm";font-weight:400;font-display:swap;src:url(/assets/rt-pm-lat.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122}
-  #rtBtn{width:auto;min-width:40px;padding:0 12px;border-radius:20px;font:700 11px/1 var(--fu);letter-spacing:.12em}
-  :root.rt{--fd:"Co",Georgia,serif;--fu:"On","Montserrat",system-ui,sans-serif;--fm:"Pm",ui-monospace,monospace;--rtacc:#1f5a3c;
-    color-scheme:light;--bg:#efece4;--ink:#1a1917;--accent:var(--rtacc);--muted:#77736a;
-    --chip:#e4e0d6;--chip-on:#d6d1c4;--line:#1a1917;--panel:#efece4;}
-  :root.rt, :root.rt body{background:#efece4}
-  :root.rt .themebtn,:root.rt #menuBtn{border-radius:0;border:0;background:transparent;box-shadow:none;color:var(--ink)}
-  :root.rt .utilbar{gap:2px}
-  :root.rt #rtBtn{background:transparent;color:var(--ink);border-radius:0;font:400 10px/1 var(--fm);letter-spacing:.14em;padding:0 10px;border-bottom:1px solid var(--ink);height:28px}
-  :root.rt #menuBtn span{background:var(--ink);height:1px}
-  :root.rt .title,:root.rt .titlewrap.home .title{font-family:var(--fd);font-style:italic;font-weight:500;text-transform:none;letter-spacing:0;font-size:34px;line-height:1}
-  :root.rt .titlewrap *{font-family:var(--fd);font-weight:500}
-  :root.rt .appnav{background:#efece4;border-left:1px solid var(--ink);box-shadow:none;gap:0;counter-reset:n}
-  :root.rt .appnav.open{box-shadow:-10px 0 30px rgba(26,25,23,.14)}
-  :root.rt .appnav .appbtn{border-radius:0;color:var(--ink);padding:13px 4px;border-bottom:1px solid rgba(26,25,23,.14);font:500 17px/1.2 var(--fu);gap:0}
-  :root.rt .appnav .appbtn svg,:root.rt .appnav .appbtn img.pico{display:none}
-  :root.rt .appnav .appbtn[data-app]::before{counter-increment:n;content:counter(n,decimal-leading-zero);font:400 10px/1 var(--fm);color:var(--muted);width:34px;flex:none}
-  :root.rt .appnav .appbtn span{font-family:var(--fu);font-weight:500;text-transform:none;letter-spacing:0}
-  :root.rt .appnav .cathdr{color:var(--ink);opacity:1;font:400 10px/1 var(--fm);letter-spacing:.2em;padding:26px 4px 8px;margin:0;border-bottom:1px solid var(--ink)}
-  :root.rt #menuSearchWrap{border-radius:0;background:transparent;border-bottom:1px solid var(--ink)}
-  :root.rt #menuSearch{background:transparent;font-family:var(--fu)}
-  :root.rt .appbtn.on{background:transparent;box-shadow:inset 0 -1px 0 var(--accent)}
-  :root.rt .appbtn.on span,:root.rt .appbtn.on::before{color:var(--accent)}
-  :root.rt #proMod .pm{border-radius:0;background:var(--bg);border:1px solid var(--ink)}
-  :root.rt #proMod h3{font:italic 500 28px/1.1 var(--fd);text-transform:none}
-  :root.rt #proMod p{font-family:var(--fu)}
-  :root.rt #proMod a,:root.rt #proMod button{border-radius:0;font-family:var(--fu);font-weight:600}
-  :root.rt #proMod a{background:var(--ink);color:var(--bg)}
-  :root.rt .chip{border-radius:0;background:transparent;border:1px solid var(--ink);color:var(--ink);font-family:var(--fu);font-weight:500}
-  :root.rt .appnav .legalnote{color:var(--muted);font-family:var(--fu)}
-  :root.rt .appnav .appbtn[class]:not([data-app]) span{font-style:italic;font-family:var(--fd);font-size:20px;font-weight:500}
-
   /* utility row: socials + theme toggle, centered above the controls */
   .utilbar{position:fixed;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 6px);
     display:flex;justify-content:center;align-items:center;gap:10px;z-index:6;}
@@ -1597,7 +1557,6 @@ html.introout #menuBtn,html.introout .utilbar{animation:homeFade .8s ease .55s b
 
   <div class="utilbar">
     <button class="themebtn" id="themeBtn" aria-label="Сменить тему"></button>
-    <button class="themebtn" id="rtBtn" aria-label="Тест нового дизайна">ТЕСТ</button>
     <button class="themebtn" id="soundBtn" aria-label="Звук"></button>
     <button class="themebtn" id="favBtn" aria-label="В избранное" style="display:none"></button>
   </div>
@@ -6994,26 +6953,6 @@ window.stHide=function(){try{vid.pause()}catch(e){}};
       navigator.serviceWorker.register('/sw.js').catch(function(){});
     });
   }
-</script>
-<script>
-(function(){
-  var root=document.documentElement,ACC=['#1f5a3c','#1d3fa8','#c2570c'],st=0;
-  try{st=parseInt(localStorage.getItem('tap_rt')||'0',10)||0}catch(e){}
-  function apply(){
-    root.classList.toggle('rt',st>0);
-    if(st>0)root.style.setProperty('--rtacc',ACC[st-1]);else root.style.removeProperty('--rtacc');
-    var b=document.getElementById('rtBtn'); if(b)b.textContent=st>0?('ТЕСТ '+st):'ТЕСТ';
-    var m=document.querySelector('meta[name="theme-color"]'); if(m)m.setAttribute('content',st>0?'#f3f1ec':'#141414');
-  }
-  apply();
-  document.addEventListener('DOMContentLoaded',function(){
-    var b=document.getElementById('rtBtn'); if(!b)return; apply();
-    b.addEventListener('click',function(){
-      st=(st+1)%(ACC.length+1); apply();
-      try{localStorage.setItem('tap_rt',String(st))}catch(e){}
-    });
-  });
-})();
 </script>
 </body>
 </html>

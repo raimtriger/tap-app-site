@@ -5215,8 +5215,35 @@ function viaImg(file,svg){
     im.src=u;
   });
 }
+/* SVG: растеризуем в большом размере, иначе иконка 24x24 превращается в мыло */
+function svgBig(file){
+  return file.text().then(function(t){
+    var doc=new DOMParser().parseFromString(t,'image/svg+xml'),r=doc.documentElement;
+    if(!r||r.nodeName.toLowerCase()!=='svg'||doc.getElementsByTagName('parsererror').length)throw new Error('svg');
+    function num(v){var m=/^\s*([\d.]+)\s*(px|pt)?\s*$/i.exec(v||'');return m?parseFloat(m[1])*(m[2]&&m[2].toLowerCase()==='pt'?4/3:1):0}
+    var w=num(r.getAttribute('width')),h=num(r.getAttribute('height')),vb=(r.getAttribute('viewBox')||'').trim().split(/[\s,]+/).map(parseFloat);
+    if((!w||!h)&&vb.length===4&&vb[2]>0&&vb[3]>0){
+      if(w)h=w*vb[3]/vb[2];else if(h)w=h*vb[2]/vb[3];else{w=vb[2];h=vb[3]}
+    }
+    if(!w||!h)throw new Error('svg');
+    var T=3000,k=T/Math.max(w,h);
+    if(k<1)k=1;
+    var W=Math.round(w*k),H=Math.round(h*k);
+    if(W*H>PXLIM){var q=Math.sqrt(PXLIM/(W*H));W=Math.round(W*q);H=Math.round(H*q)}
+    if(!r.getAttribute('viewBox'))r.setAttribute('viewBox','0 0 '+w+' '+h);
+    r.setAttribute('width',W);r.setAttribute('height',H);
+    var blob=new Blob([new XMLSerializer().serializeToString(r)],{type:'image/svg+xml'});
+    return new Promise(function(res,rej){
+      var u=URL.createObjectURL(blob),im=new Image();
+      im.onload=function(){res({src:im,w:W,h:H,close:function(){URL.revokeObjectURL(u)}})};
+      im.onerror=function(){URL.revokeObjectURL(u);rej(new Error('svg'))};
+      im.src=u;
+    });
+  });
+}
 function decode(file){
   var svg=/svg/i.test(file.type)||/\.svg$/i.test(file.name);
+  if(svg&&file.text)return svgBig(file).catch(function(){return viaImg(file,true)});
   if(!svg&&window.createImageBitmap){
     return createImageBitmap(file,{imageOrientation:'from-image'}).catch(function(){return createImageBitmap(file)}).then(function(b){
       return {src:b,w:b.width,h:b.height,close:function(){if(b.close)b.close()}};
